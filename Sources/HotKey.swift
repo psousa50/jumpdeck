@@ -68,7 +68,7 @@ final class HotKey {
             },
             1, &eventType, Unmanaged.passUnretained(self).toOpaque(), &handlerRef)
         guard installed == noErr else { return nil }
-        let id = EventHotKeyID(signature: OSType(0x4C4E_4B53), id: 1) // "LNKS"
+        let id = EventHotKeyID(signature: OSType(0x4A4D_5044), id: 1) // "JMPD"
         let registered = RegisterEventHotKey(spec.keyCode, spec.modifiers, id, GetApplicationEventTarget(), 0, &hotKeyRef)
         guard registered == noErr else { return nil }
     }

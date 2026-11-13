@@ -1,11 +1,11 @@
-# Links
+# Jumpdeck
 
 A small macOS launcher. Press a global shortcut, type a few letters, press Return, and the link opens in the app you chose for it (Safari, Chrome, Slack, VS Code, …).
 
 ## Build and install
 
 ```sh
-./build.sh            # builds, installs to /Applications/Links.app and starts it
+./build.sh            # builds, installs to /Applications/Jumpdeck.app and starts it
 ./build.sh --no-install
 ./test.sh             # runs the tests
 ```
@@ -28,7 +28,7 @@ Clicking a card opens it too. Give a link an `alias` (e.g. `b`) and `b` `↩` op
 
 ## Links file
 
-Each account has its own: `~/.config/links/links.json`. It isn't part of this repo; keep it wherever suits the account (for example a private repo or a dotfiles setup) and link it there. If the file doesn't exist, the app creates it with a few examples. The launcher re-reads it each time it opens, so just save and press the shortcut.
+Each account has its own: `~/.config/jumpdeck/links.json`. It isn't part of this repo; keep it wherever suits the account (for example a private repo or a dotfiles setup) and link it there. If the file doesn't exist, the app creates it with a few examples. The launcher re-reads it each time it opens, so just save and press the shortcut.
 
 ```json
 {
@@ -70,11 +70,11 @@ Each link:
 
 ### Reusing open tabs
 
-For web links that open in Safari, Chrome, Edge, Brave or Vivaldi, Links first looks for an open tab whose address starts with the link's `url`, front window first. If it finds one, it brings that tab to the front; otherwise it opens a new tab. Apps like Slack and VS Code already reuse what's open, so this only applies to browsers.
+For web links that open in Safari, Chrome, Edge, Brave or Vivaldi, Jumpdeck first looks for an open tab whose address starts with the link's `url`, front window first. If it finds one, it brings that tab to the front; otherwise it opens a new tab. Apps like Slack and VS Code already reuse what's open, so this only applies to browsers.
 
 Pages often add to their address as you use them (filters, ids). Matching on the start of the address covers that. When the link's `url` is more specific than the tabs you want to reuse, set `match` to a shorter prefix, e.g. the board's address without its query.
 
-The first time, macOS asks whether Links may control the browser. If you decline, Links opens new tabs and says so once; change it in System Settings → Privacy & Security → Automation. Because the app is signed without a certificate, macOS may ask again after each rebuild.
+The first time, macOS asks whether Jumpdeck may control the browser. If you decline, Jumpdeck opens new tabs and says so once; change it in System Settings → Privacy & Security → Automation. Because the app is signed without a certificate, macOS may ask again after each rebuild.
 
 Slack: `slack://channel?team=<team id>&id=<channel id>` opens a channel in the desktop app. To find both ids, open the channel in a browser: the address is `app.slack.com/client/<team id>/<channel id>`.
 

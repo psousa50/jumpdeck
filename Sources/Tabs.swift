@@ -1,6 +1,6 @@
 import AppKit
 
-/// Browsers whose tabs Links can find and bring to the front.
+/// Browsers whose tabs Jumpdeck can find and bring to the front.
 enum BrowserKind: Equatable {
     case safari, chromium
 
@@ -108,7 +108,7 @@ enum BrowserTabs {
     struct ScriptError: Error {
         let number: Int
         let message: String
-        /// -1743: the user has not allowed Links to control this app.
+        /// -1743: the user has not allowed Jumpdeck to control this app.
         var isNotAllowed: Bool { number == -1743 }
     }
 

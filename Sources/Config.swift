@@ -50,7 +50,7 @@ enum ConfigStore {
     static let defaultHotkey = "ctrl+opt+l"
 
     static let url = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent(".config/links/links.json")
+        .appendingPathComponent(".config/jumpdeck/links.json")
 
     static func ensureExists() throws {
         guard !FileManager.default.fileExists(atPath: url.path) else { return }

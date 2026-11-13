@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     var hotKey: HotKey?
     var hotKeySpec: HotKeySpec?
     var loadedModificationDate: Date?
-    /// Browsers we have already told the user Links may not control, this run.
+    /// Browsers we have already told the user Jumpdeck may not control, this run.
     var warnedNotAllowed = Set<String>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -63,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         hotKeySpec = spec
         if hotKey == nil { model.error = "Could not register the hotkey \(spec.display); another app may own it." }
         model.hotkeyDisplay = spec.display
-        openItem.title = "Open Links   \(spec.display)"
+        openItem.title = "Open Jumpdeck   \(spec.display)"
     }
 
     // MARK: Panel
@@ -161,8 +161,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                     DispatchQueue.main.async {
                         NSApp.activate()
                         let alert = NSAlert()
-                        alert.messageText = "Links can't switch to open \(name) tabs"
-                        alert.informativeText = "It opened a new tab instead. To reuse open tabs, allow Links under \(name) in System Settings → Privacy & Security → Automation."
+                        alert.messageText = "Jumpdeck can't switch to open \(name) tabs"
+                        alert.informativeText = "It opened a new tab instead. To reuse open tabs, allow Jumpdeck under \(name) in System Settings → Privacy & Security → Automation."
                         alert.runModal()
                     }
                 }
@@ -212,17 +212,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func buildStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "link", accessibilityDescription: "Links")
+        statusItem.button?.image = NSImage(systemSymbolName: "link", accessibilityDescription: "Jumpdeck")
         let menu = NSMenu()
         menu.delegate = self
-        openItem = menu.addItem(withTitle: "Open Links", action: #selector(showFromMenu), keyEquivalent: "")
+        openItem = menu.addItem(withTitle: "Open Jumpdeck", action: #selector(showFromMenu), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Edit Links…", action: #selector(editConfig), keyEquivalent: "")
         menu.addItem(withTitle: "Show Links File in Finder", action: #selector(revealConfig), keyEquivalent: "")
         menu.addItem(withTitle: "Reload", action: #selector(reloadFromMenu), keyEquivalent: "")
         loginItem = menu.addItem(withTitle: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit Links", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: "Quit Jumpdeck", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
         for item in menu.items where item.action != #selector(NSApplication.terminate(_:)) { item.target = self }
         statusItem.menu = menu
     }

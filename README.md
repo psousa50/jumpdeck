@@ -21,14 +21,14 @@ Needs the Xcode command-line tools (`swiftc`) and macOS 14 or later. The app run
 | `↩` | open the selected card |
 | arrows, `⇥` | move the selection |
 | `esc` | clear the search, then close |
-| `⌘,` | edit the links file |
-| `⌘R` | reload the links file |
+| `⌘,` | edit the config file |
+| `⌘R` | reload the config file |
 
 Clicking a card opens it too. Give a link an `alias` (e.g. `b`) and `b` `↩` opens it straight away.
 
-## Links file
+## Config file
 
-Each account has its own: `~/.config/jumpdeck/links.json`. It isn't part of this repo; keep it wherever suits the account (for example a private repo or a dotfiles setup) and link it there. If the file doesn't exist, the app creates it with a few examples. The launcher re-reads it each time it opens, so just save and press the shortcut.
+Each account has its own: `~/.config/jumpdeck/config.json`. It isn't part of this repo; keep it wherever suits the account (for example a private repo or a dotfiles setup) and link it there. If the file doesn't exist, the app creates it with a few examples. The launcher re-reads it each time it opens, so just save and press the shortcut.
 
 ```json
 {
@@ -56,6 +56,7 @@ Top level:
 - **`hotkey`**: the global shortcut. Modifiers `cmd`, `opt`, `ctrl`, `shift`, joined with `+`; keys `a`–`z`, `0`–`9`, `space`, `return`, `tab`, `f1`–`f19` and punctuation. Default `ctrl+opt+l`.
 - **`defaultApp`**: the app for links whose link and group name none. Leave it out to use the system default for each link.
 - **`columns`**: cards per row, 1–6. Default 3.
+- **`disabledApps`**: bundle IDs of apps that should get the shortcut themselves while they are in front, for example `["com.github.cirruslabs.tart"]` so the key reaches a Tart VM running its own Jumpdeck. Find an app's ID with `osascript -e 'id of app "Tart"'`.
 - **`groups`**: a list of groups, each with a `name`, an optional `app` for all its links, and `links`.
 
 Each link:

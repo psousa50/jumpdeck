@@ -16,6 +16,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     var loginItem: NSMenuItem!
     var hotKey: HotKey?
     var hotKeySpec: HotKeySpec?
+    /// While one of these apps is in front, the hotkey is unregistered so the key reaches that app.
+    var disabledApps = Set<String>()
     var loadedModificationDate: Date?
     /// Browsers we have already told the user Jumpdeck may not control, this run.
     var warnedNotAllowed = Set<String>()
@@ -26,6 +28,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         buildStatusItem()
         buildPanel()
         installKeyMonitor()
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.applyHotKey() }
         model.onOpen = { [weak self] entry in self?.open(entry) }
         reload(force: true)
         show()
@@ -43,27 +48,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             model.entries = ConfigStore.entries(from: config)
             model.columns = max(1, min(6, config.columns ?? 3))
             model.error = nil
+            disabledApps = Set(config.disabledApps ?? [])
             registerHotKey(config.hotkey ?? ConfigStore.defaultHotkey)
         } catch {
             loadedModificationDate = nil // retry on next open
             model.error = "\(ConfigStore.url.path): \(ConfigStore.describe(error))"
-            if hotKey == nil { registerHotKey(ConfigStore.defaultHotkey) }
+            if hotKeySpec == nil { registerHotKey(ConfigStore.defaultHotkey) }
         }
     }
 
     func registerHotKey(_ text: String) {
         guard let spec = HotKeySpec(text) else {
             model.error = "Unknown hotkey \"\(text)\". Example: \"ctrl+opt+l\"."
-            if hotKey == nil, text != ConfigStore.defaultHotkey { registerHotKey(ConfigStore.defaultHotkey) }
+            if hotKeySpec == nil, text != ConfigStore.defaultHotkey { registerHotKey(ConfigStore.defaultHotkey) }
             return
         }
-        guard spec != hotKeySpec || hotKey == nil else { return }
-        hotKey = nil
+        if spec != hotKeySpec {
+            hotKey = nil
+            hotKeySpec = spec
+            model.hotkeyDisplay = spec.display
+            openItem.title = "Open Jumpdeck   \(spec.display)"
+        }
+        applyHotKey()
+    }
+
+    /// Registers the hotkey, or unregisters it while an app in `disabledApps` is in front.
+    func applyHotKey() {
+        guard let spec = hotKeySpec else { return }
+        if let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier, disabledApps.contains(front) {
+            hotKey = nil
+            return
+        }
+        guard hotKey == nil else { return }
         hotKey = HotKey(spec) { [weak self] in self?.toggle() }
-        hotKeySpec = spec
         if hotKey == nil { model.error = "Could not register the hotkey \(spec.display); another app may own it." }
-        model.hotkeyDisplay = spec.display
-        openItem.title = "Open Jumpdeck   \(spec.display)"
     }
 
     // MARK: Panel
@@ -217,8 +235,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.delegate = self
         openItem = menu.addItem(withTitle: "Open Jumpdeck", action: #selector(showFromMenu), keyEquivalent: "")
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Edit Links…", action: #selector(editConfig), keyEquivalent: "")
-        menu.addItem(withTitle: "Show Links File in Finder", action: #selector(revealConfig), keyEquivalent: "")
+        menu.addItem(withTitle: "Edit Config…", action: #selector(editConfig), keyEquivalent: "")
+        menu.addItem(withTitle: "Show Config File in Finder", action: #selector(revealConfig), keyEquivalent: "")
         menu.addItem(withTitle: "Reload", action: #selector(reloadFromMenu), keyEquivalent: "")
         loginItem = menu.addItem(withTitle: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
         menu.addItem(.separator())

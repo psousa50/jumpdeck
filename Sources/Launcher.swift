@@ -175,7 +175,7 @@ struct LauncherView: View {
                 Text("↩ open")
                 Text("←↑↓→ move")
                 Text("esc close")
-                Text("⌘, edit links")
+                Text("⌘, edit config")
                 Spacer()
                 if !model.hotkeyDisplay.isEmpty { Text(model.hotkeyDisplay) }
             }

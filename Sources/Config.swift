@@ -24,6 +24,8 @@ struct Config: Decodable {
     var hotkey: String?
     var defaultApp: String?
     var columns: Int?
+    /// Bundle IDs of apps that get the hotkey themselves while in front, e.g. a VM window.
+    var disabledApps: [String]?
     var groups: [GroupConfig]
 }
 
@@ -50,7 +52,7 @@ enum ConfigStore {
     static let defaultHotkey = "ctrl+opt+l"
 
     static let url = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent(".config/jumpdeck/links.json")
+        .appendingPathComponent(".config/jumpdeck/config.json")
 
     static func ensureExists() throws {
         guard !FileManager.default.fileExists(atPath: url.path) else { return }

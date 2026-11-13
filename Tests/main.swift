@@ -29,7 +29,7 @@ check(BrowserKind(bundleID: "com.tinyspeck.slackmacgap") == nil, "Slack is not a
 
 // Config: new fields, and which links get a tab prefix
 let json = """
-{ "defaultApp": "Safari", "groups": [ { "name": "G", "links": [
+{ "defaultApp": "Safari", "disabledApps": ["com.github.cirruslabs.tart"], "groups": [ { "name": "G", "links": [
   { "name": "web", "url": "https://a.com/x/" },
   { "name": "own", "url": "https://a.com/x", "match": "https://a.com" },
   { "name": "fresh", "url": "https://a.com/x", "newTab": true },
@@ -43,6 +43,7 @@ check(entries[0].browser?.kind == .safari, "Safari link searches Safari")
 check(entries[1].tabPrefix == "https://a.com", "match field used")
 check(entries[2].tabPrefix == nil, "newTab field used")
 check(entries[3].tabPrefix == nil && entries[3].browser == nil, "Slack link opens normally")
+check(config.disabledApps == ["com.github.cirruslabs.tart"], "disabledApps read")
 
 print(failures == 0 ? "All tests passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)

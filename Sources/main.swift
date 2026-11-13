@@ -17,6 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     var hotKey: HotKey?
     var hotKeySpec: HotKeySpec?
     var loadedModificationDate: Date?
+    /// Browsers we have already told the user Links may not control, this run.
+    var warnedNotAllowed = Set<String>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -146,6 +148,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             NSSound.beep()
             return
         }
+        panel.orderOut(nil)
+        if let prefix = entry.tabPrefix, let browser = entry.browser {
+            switch BrowserTabs.focus(prefix: prefix, browser: browser.kind, bundleID: browser.bundleID) {
+            case .focused:
+                return
+            case .notFound:
+                break
+            case .notAllowed:
+                if warnedNotAllowed.insert(browser.bundleID).inserted {
+                    let name = entry.appURL?.deletingPathExtension().lastPathComponent ?? "the browser"
+                    DispatchQueue.main.async {
+                        NSApp.activate()
+                        let alert = NSAlert()
+                        alert.messageText = "Links can't switch to open \(name) tabs"
+                        alert.informativeText = "It opened a new tab instead. To reuse open tabs, allow Links under \(name) in System Settings → Privacy & Security → Automation."
+                        alert.runModal()
+                    }
+                }
+            }
+        }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
         let completion: (NSRunningApplication?, Error?) -> Void = { _, error in
@@ -163,7 +185,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         } else {
             NSWorkspace.shared.open(url, configuration: configuration, completionHandler: completion)
         }
-        panel.orderOut(nil)
     }
 
     // MARK: Menus

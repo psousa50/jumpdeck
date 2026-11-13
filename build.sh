@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build Links.app and install it to ~/Applications. Usage: ./build.sh [--no-install]
+# Build Links.app and install it to /Applications (shared by all accounts). Usage: ./build.sh [--no-install]
 set -eu
 cd "$(dirname "$0")"
 
@@ -25,6 +25,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSAppleEventsUsageDescription</key><string>Links switches to a browser tab that already shows the link instead of opening a new one.</string>
 </dict>
 </plist>
 PLIST
@@ -33,26 +34,9 @@ codesign --force --sign - "$APP"
 echo "Built $APP"
 
 if [ "${1:-}" != "--no-install" ]; then
-  # The links file lives in this repo; ~/.config/links/links.json points to it.
-  REPO_LINKS="$PWD/links.json"
-  CONFIG_LINKS="$HOME/.config/links/links.json"
-  mkdir -p "$(dirname "$CONFIG_LINKS")"
-  if [ ! -e "$REPO_LINKS" ] && [ -f "$CONFIG_LINKS" ] && [ ! -L "$CONFIG_LINKS" ]; then
-    mv "$CONFIG_LINKS" "$REPO_LINKS"
-    echo "Moved $CONFIG_LINKS into the repo"
-  fi
-  if [ -e "$REPO_LINKS" ]; then
-    if [ -f "$CONFIG_LINKS" ] && [ ! -L "$CONFIG_LINKS" ]; then
-      mv "$CONFIG_LINKS" "$CONFIG_LINKS.bak"
-      echo "Kept the old $CONFIG_LINKS as links.json.bak"
-    fi
-    ln -sfn "$REPO_LINKS" "$CONFIG_LINKS"
-  fi
-
-  pkill -x Links 2>/dev/null || true
-  mkdir -p "$HOME/Applications"
-  rm -rf "$HOME/Applications/Links.app"
-  cp -R "$APP" "$HOME/Applications/"
-  open "$HOME/Applications/Links.app"
-  echo "Installed and started ~/Applications/Links.app"
+  pkill -x -U "$(id -u)" Links 2>/dev/null || true
+  rm -rf /Applications/Links.app
+  cp -R "$APP" /Applications/
+  open /Applications/Links.app
+  echo "Installed /Applications/Links.app and started it for $(id -un)"
 fi

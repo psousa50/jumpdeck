@@ -8,6 +8,10 @@ struct LinkConfig: Decodable {
     var app: String?
     var alias: String?
     var keywords: [String]?
+    /// Reuse a browser tab whose address starts with this, instead of the link's own URL.
+    var match: String?
+    /// Always open a new tab, even when one with this address is already open.
+    var newTab: Bool?
 }
 
 struct GroupConfig: Decodable {
@@ -34,6 +38,10 @@ struct Entry {
     let appURL: URL?
     let icon: NSImage
     let subtitle: String
+    /// An open tab whose address starts with this is brought to the front instead of opening a new one.
+    let tabPrefix: String?
+    /// The browser to search for that tab.
+    let browser: (kind: BrowserKind, bundleID: String)?
     /// Set when the link cannot be opened (bad URL, unknown app).
     let problem: String?
 }
@@ -80,13 +88,17 @@ enum ConfigStore {
             appURL = AppResolver.find(appName)
             if appURL == nil { problem = problem ?? "App not found: \(appName)" }
         }
-        let iconSource = appURL ?? target.flatMap { $0.isFileURL ? $0 : NSWorkspace.shared.urlForApplication(toOpen: $0) }
+        let handler = appURL ?? target.flatMap { $0.isFileURL ? $0 : NSWorkspace.shared.urlForApplication(toOpen: $0) }
+        let browser = handler.flatMap { Bundle(url: $0)?.bundleIdentifier }
+            .flatMap { id in BrowserKind(bundleID: id).map { (kind: $0, bundleID: id) } }
+        let iconSource = handler
         let icon = iconSource.map { NSWorkspace.shared.icon(forFile: $0.path) }
             ?? NSImage(systemSymbolName: "link", accessibilityDescription: nil)!
         return Entry(
             name: link.name, group: group, alias: link.alias, keywords: link.keywords ?? [],
             target: target, appURL: appURL, icon: icon, subtitle: subtitle(for: target, raw: link.url),
-            problem: problem)
+            tabPrefix: browser == nil ? nil : TabMatcher.prefix(url: link.url, match: link.match, newTab: link.newTab ?? false),
+            browser: browser, problem: problem)
     }
 
     static func parseTarget(_ raw: String) -> URL? {

@@ -7,8 +7,13 @@ APP=build/Links.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos14" \
-  Sources/*.swift -o "$APP/Contents/MacOS/Links"
+# One binary for Apple Silicon and Intel Macs
+for arch in arm64 x86_64; do
+  swiftc -O -swift-version 5 -target "$arch-apple-macos14" \
+    Sources/*.swift -o "build/Links-$arch"
+done
+lipo -create build/Links-arm64 build/Links-x86_64 -output "$APP/Contents/MacOS/Links"
+rm build/Links-arm64 build/Links-x86_64
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

@@ -150,7 +150,7 @@ enum ConfigStore {
             { "name": "Apple", "url": "https://www.apple.com", "alias": "ap" },
             { "name": "GitHub in Chrome", "url": "https://github.com", "app": "Google Chrome", "alias": "gh" },
             { "name": "Slack", "url": "slack://open", "app": "Slack", "alias": "sl" },
-            { "name": "Code folder", "url": "~/work/code", "app": "Visual Studio Code", "keywords": ["repos"] }
+            { "name": "Home folder in VS Code", "url": "~", "app": "Visual Studio Code", "keywords": ["files"] }
           ]
         }
       ]

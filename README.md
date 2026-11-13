@@ -10,7 +10,7 @@ A small macOS launcher. Press a global shortcut, type a few letters, press Retur
 ./test.sh             # runs the tests
 ```
 
-Needs the Xcode command-line tools (`swiftc`), macOS 14 or later. The app lives in the menu bar (link icon) and has no Dock icon. Turn on **Open at Login** from that menu.
+Needs the Xcode command-line tools (`swiftc`) and macOS 14 or later. The app runs on both Apple Silicon and Intel Macs. The app lives in the menu bar (link icon) and has no Dock icon. Turn on **Open at Login** from that menu.
 
 ## Using it
 
@@ -37,14 +37,14 @@ Each account has its own: `~/.config/links/links.json`. It isn't part of this re
   "columns": 3,
   "groups": [
     {
-      "name": "Delivery",
+      "name": "Project",
       "app": "Google Chrome",
       "links": [
-        { "name": "Board", "url": "https://dev.azure.com/…", "alias": "b" },
-        { "name": "Funnel query", "url": "https://adb-….azuredatabricks.net/…", "alias": "q" },
+        { "name": "Board", "url": "https://github.com/orgs/acme/projects/1", "alias": "b" },
+        { "name": "Dashboard", "url": "https://grafana.example.com/d/abc123", "alias": "d" },
         { "name": "Team channel", "url": "slack://channel?team=T…&id=C…", "app": "Slack" },
-        { "name": "Repo in VS Code", "url": "~/work/code/some-repo", "app": "Visual Studio Code" },
-        { "name": "Repo on the web", "url": "https://dev.azure.com/…/_git/…", "app": "Safari", "keywords": ["git"] }
+        { "name": "Repo in VS Code", "url": "~/code/some-repo", "app": "Visual Studio Code" },
+        { "name": "Repo on the web", "url": "https://github.com/acme/some-repo", "app": "Safari", "keywords": ["git"] }
       ]
     }
   ]
@@ -74,7 +74,7 @@ For web links that open in Safari, Chrome, Edge, Brave or Vivaldi, Links first l
 
 Pages often add to their address as you use them (filters, ids). Matching on the start of the address covers that. When the link's `url` is more specific than the tabs you want to reuse, set `match` to a shorter prefix, e.g. the board's address without its query.
 
-The first time, macOS asks whether Links may control the browser. If you decline, Links opens new tabs and says so once; change it in System Settings → Privacy & Security → Automation. Because the app is signed without a certificate, macOS may ask again after each `./build.sh`.
+The first time, macOS asks whether Links may control the browser. If you decline, Links opens new tabs and says so once; change it in System Settings → Privacy & Security → Automation. Because the app is signed without a certificate, macOS may ask again after each rebuild.
 
 Slack: `slack://channel?team=<team id>&id=<channel id>` opens a channel in the desktop app. To find both ids, open the channel in a browser: the address is `app.slack.com/client/<team id>/<channel id>`.
 

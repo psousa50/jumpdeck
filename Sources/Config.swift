@@ -1,0 +1,177 @@
+import AppKit
+
+// MARK: - File format
+
+struct LinkConfig: Decodable {
+    var name: String
+    var url: String
+    var app: String?
+    var alias: String?
+    var keywords: [String]?
+}
+
+struct GroupConfig: Decodable {
+    var name: String
+    var app: String?
+    var links: [LinkConfig]
+}
+
+struct Config: Decodable {
+    var hotkey: String?
+    var defaultApp: String?
+    var columns: Int?
+    var groups: [GroupConfig]
+}
+
+// MARK: - Resolved entries shown as cards
+
+struct Entry {
+    let name: String
+    let group: String
+    let alias: String?
+    let keywords: [String]
+    let target: URL?
+    let appURL: URL?
+    let icon: NSImage
+    let subtitle: String
+    /// Set when the link cannot be opened (bad URL, unknown app).
+    let problem: String?
+}
+
+enum ConfigStore {
+    static let defaultHotkey = "ctrl+opt+l"
+
+    static let url = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent(".config/links/links.json")
+
+    static func ensureExists() throws {
+        guard !FileManager.default.fileExists(atPath: url.path) else { return }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try sample.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    /// The real file when `url` is a symlink (e.g. into a git repo).
+    static var resolvedURL: URL { url.resolvingSymlinksInPath() }
+
+    static func modificationDate() -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: resolvedURL.path))?[.modificationDate] as? Date
+    }
+
+    static func load() throws -> Config {
+        let decoder = JSONDecoder()
+        decoder.allowsJSON5 = true // comments, trailing commas, unquoted keys
+        return try decoder.decode(Config.self, from: Data(contentsOf: url))
+    }
+
+    static func entries(from config: Config) -> [Entry] {
+        config.groups.flatMap { group in
+            group.links.map { link in
+                resolve(link, group: group.name, appName: link.app ?? group.app ?? config.defaultApp)
+            }
+        }
+    }
+
+    private static func resolve(_ link: LinkConfig, group: String, appName: String?) -> Entry {
+        let target = parseTarget(link.url)
+        var problem: String?
+        var appURL: URL?
+        if target == nil { problem = "Not a valid URL or path" }
+        if let appName, !appName.isEmpty {
+            appURL = AppResolver.find(appName)
+            if appURL == nil { problem = problem ?? "App not found: \(appName)" }
+        }
+        let iconSource = appURL ?? target.flatMap { $0.isFileURL ? $0 : NSWorkspace.shared.urlForApplication(toOpen: $0) }
+        let icon = iconSource.map { NSWorkspace.shared.icon(forFile: $0.path) }
+            ?? NSImage(systemSymbolName: "link", accessibilityDescription: nil)!
+        return Entry(
+            name: link.name, group: group, alias: link.alias, keywords: link.keywords ?? [],
+            target: target, appURL: appURL, icon: icon, subtitle: subtitle(for: target, raw: link.url),
+            problem: problem)
+    }
+
+    static func parseTarget(_ raw: String) -> URL? {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        if text.hasPrefix("/") || text.hasPrefix("~") {
+            return URL(fileURLWithPath: (text as NSString).expandingTildeInPath)
+        }
+        if let url = URL(string: text), let scheme = url.scheme, !scheme.isEmpty { return url }
+        return URL(string: "https://" + text) // allow "example.com/path" without a scheme
+    }
+
+    private static func subtitle(for url: URL?, raw: String) -> String {
+        guard let url else { return raw }
+        if url.isFileURL { return (url.path as NSString).abbreviatingWithTildeInPath }
+        let web = url.scheme == "http" || url.scheme == "https"
+        if let host = url.host(), !host.isEmpty { return web ? host : "\(url.scheme ?? "")://\(host)" }
+        return url.scheme.map { "\($0)://" } ?? raw
+    }
+
+    /// Short, readable description of a decoding failure.
+    static func describe(_ error: Error) -> String {
+        func path(_ context: DecodingError.Context) -> String {
+            let p = context.codingPath.map { $0.intValue.map { "[\($0)]" } ?? ".\($0.stringValue)" }.joined()
+            return p.isEmpty ? "top level" : p
+        }
+        switch error as? DecodingError {
+        case .dataCorrupted(let c)?:
+            let detail = (c.underlyingError as NSError?)?.userInfo[NSDebugDescriptionErrorKey] as? String
+            return "Invalid JSON: \(detail ?? c.debugDescription)"
+        case .keyNotFound(let key, let c)?:
+            return "Missing \"\(key.stringValue)\" at \(path(c))"
+        case .typeMismatch(_, let c)?, .valueNotFound(_, let c)?:
+            return "\(c.debugDescription) (at \(path(c)))"
+        default:
+            return error.localizedDescription
+        }
+    }
+
+    static let sample = """
+    {
+      "hotkey": "\(defaultHotkey)",
+      "defaultApp": "Safari",
+      "columns": 3,
+      "groups": [
+        {
+          "name": "Examples",
+          "links": [
+            { "name": "Apple", "url": "https://www.apple.com", "alias": "ap" },
+            { "name": "GitHub in Chrome", "url": "https://github.com", "app": "Google Chrome", "alias": "gh" },
+            { "name": "Slack", "url": "slack://open", "app": "Slack", "alias": "sl" },
+            { "name": "Code folder", "url": "~/work/code", "app": "Visual Studio Code", "keywords": ["repos"] }
+          ]
+        }
+      ]
+    }
+
+    """
+}
+
+// MARK: - Finding apps by name, bundle id or path
+
+enum AppResolver {
+    static func find(_ raw: String) -> URL? {
+        let name = raw.trimmingCharacters(in: .whitespaces)
+        let fm = FileManager.default
+        if name.hasPrefix("/") || name.hasPrefix("~") {
+            let path = (name as NSString).expandingTildeInPath
+            return fm.fileExists(atPath: path) ? URL(fileURLWithPath: path) : nil
+        }
+        // Bundle identifier, e.g. com.google.Chrome
+        if !name.contains(" "), name.contains("."), !name.hasSuffix(".app"),
+           let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: name) {
+            return url
+        }
+        let file = name.hasSuffix(".app") ? name : name + ".app"
+        let home = NSHomeDirectory()
+        let dirs = [
+            "/Applications", "/Applications/Utilities", "/System/Applications",
+            "/System/Applications/Utilities", "/System/Cryptexes/App/System/Applications",
+            "\(home)/Applications", "/Applications/Nix Apps", "\(home)/Applications/Home Manager Apps",
+        ]
+        for dir in dirs where fm.fileExists(atPath: "\(dir)/\(file)") {
+            return URL(fileURLWithPath: "\(dir)/\(file)")
+        }
+        return NSWorkspace.shared.fullPath(forApplication: name).map { URL(fileURLWithPath: $0) }
+    }
+}

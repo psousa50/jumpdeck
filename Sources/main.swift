@@ -19,6 +19,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// While one of these apps is in front, the hotkey is unregistered so the key reaches that app.
     var disabledApps = Set<String>()
     var loadedModificationDate: Date?
+    /// `columns` from the config as last applied; changing it in the config resizes the panel to fit.
+    var configColumns: Int?
+    /// Whether the panel has a position to return to, so `show()` doesn't re-centre it.
+    var hasSavedFrame = false
     /// Browsers we have already told the user Jumpdeck may not control, this run.
     var warnedNotAllowed = Set<String>()
 
@@ -46,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             let config = try ConfigStore.load()
             loadedModificationDate = modified
             model.entries = ConfigStore.entries(from: config)
-            model.columns = max(1, min(6, config.columns ?? 3))
+            applyConfigColumns(max(1, min(6, config.columns ?? 3)))
             model.error = nil
             disabledApps = Set(config.disabledApps ?? [])
             registerHotKey(config.hotkey ?? ConfigStore.defaultHotkey)
@@ -55,6 +59,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             model.error = "\(ConfigStore.url.path): \(ConfigStore.describe(error))"
             if hotKeySpec == nil { registerHotKey(ConfigStore.defaultHotkey) }
         }
+    }
+
+    /// Sizes the panel for `columns` on first launch and whenever the config value changes,
+    /// but leaves a saved size alone at startup.
+    func applyConfigColumns(_ columns: Int) {
+        guard columns != configColumns else { return }
+        let firstLoad = configColumns == nil
+        configColumns = columns
+        if firstLoad && hasSavedFrame { return }
+        let height = panel.contentView?.bounds.height ?? 480
+        panel.setContentSize(NSSize(width: Self.width(columns: columns), height: height))
+        updateColumns()
     }
 
     func registerHotKey(_ text: String) {
@@ -89,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func buildPanel() {
         panel = Panel(
             contentRect: NSRect(x: 0, y: 0, width: 748, height: 480),
-            styleMask: [.titled, .fullSizeContentView],
+            styleMask: [.titled, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
@@ -104,7 +120,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.delegate = self
-        panel.contentViewController = NSHostingController(rootView: LauncherView(model: model))
+        let hosting = NSHostingController(rootView: LauncherView(model: model))
+        hosting.sizingOptions = [.minSize] // the window's size is the user's, not the view's
+        panel.contentViewController = hosting
+        // Size and position persist across opens and restarts; macOS saves them on every move or resize.
+        hasSavedFrame = panel.setFrameUsingName("Jumpdeck")
+        panel.setFrameAutosaveName("Jumpdeck")
+        updateColumns()
+    }
+
+    /// As many cards per row as fit the panel's current width.
+    func updateColumns() {
+        let width = panel.contentView?.bounds.width ?? Self.width(columns: 3)
+        let columns = max(1, Int((width - 20) / Self.columnWidth))
+        if columns != model.columns { model.columns = columns }
+    }
+
+    static let columnWidth: CGFloat = 240
+    static func width(columns: Int) -> CGFloat { CGFloat(columns) * columnWidth + 28 }
+
+    func windowDidResize(_ notification: Notification) {
+        updateColumns()
     }
 
     func toggle() {
@@ -117,10 +153,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         model.selection = 0
         panel.layoutIfNeeded()
         let mouse = NSEvent.mouseLocation
-        if let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main {
+        let onScreen = NSScreen.screens.contains { $0.visibleFrame.intersects(panel.frame) }
+        if !hasSavedFrame || !onScreen,
+           let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main {
             let f = screen.visibleFrame
             let size = panel.frame.size
             panel.setFrameOrigin(NSPoint(x: f.midX - size.width / 2, y: f.minY + f.height * 0.6 - size.height / 2))
+            hasSavedFrame = true
         }
         NSApp.activate()
         panel.makeKeyAndOrderFront(nil)

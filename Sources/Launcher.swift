@@ -184,7 +184,7 @@ struct LauncherView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 7)
         }
-        .frame(width: CGFloat(model.columns) * 240 + 28, height: 480)
+        .frame(minWidth: 268, maxWidth: .infinity, minHeight: 300, maxHeight: .infinity)
         .background(.regularMaterial)
         .onAppear { searchFocused = true }
         .onChange(of: model.focusTick) { searchFocused = true }

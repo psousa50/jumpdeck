@@ -55,7 +55,7 @@ Top level:
 
 - **`hotkey`**: the global shortcut. Modifiers `cmd`, `opt`, `ctrl`, `shift`, joined with `+`; keys `a`–`z`, `0`–`9`, `space`, `return`, `tab`, `f1`–`f19` and punctuation. Default `ctrl+opt+l`.
 - **`defaultApp`**: the app for links whose link and group name none. Leave it out to use the system default for each link.
-- **`columns`**: cards per row, 1–6. Default 3.
+- **`columns`**: cards per row, 1–6. Default 3. Sets the panel's width on first launch and whenever you change it; after that, resize the panel (by dragging an edge or with a window manager) and the cards reflow to fit. Jumpdeck remembers the panel's size and position.
 - **`disabledApps`**: bundle IDs of apps that should get the shortcut themselves while they are in front, for example `["com.github.cirruslabs.tart"]` so the key reaches a Tart VM running its own Jumpdeck. Find an app's ID with `osascript -e 'id of app "Tart"'`.
 - **`groups`**: a list of groups, each with a `name`, an optional `app` for all its links, and `links`.
 

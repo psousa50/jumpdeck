@@ -6,6 +6,8 @@ struct LinkConfig: Decodable {
     var name: String
     var url: String
     var app: String?
+    /// Card icon instead of the app's: an image file, an app, or "sf:<symbol>". See `IconResolver`.
+    var icon: String?
     var alias: String?
     var keywords: [String]?
     /// Reuse a browser tab whose address starts with this, instead of the link's own URL.
@@ -17,6 +19,8 @@ struct LinkConfig: Decodable {
 struct GroupConfig: Decodable {
     var name: String
     var app: String?
+    /// Shown beside the group's heading. Same forms as a link's `icon`.
+    var icon: String?
     var links: [LinkConfig]
 }
 
@@ -34,6 +38,8 @@ struct Config: Decodable {
 struct Entry {
     let name: String
     let group: String
+    /// The group's own icon, shown beside its heading.
+    let groupIcon: NSImage?
     let alias: String?
     let keywords: [String]
     let target: URL?
@@ -75,13 +81,23 @@ enum ConfigStore {
 
     static func entries(from config: Config) -> [Entry] {
         config.groups.flatMap { group in
-            group.links.map { link in
-                resolve(link, group: group.name, appName: link.app ?? group.app ?? config.defaultApp)
+            let groupIcon = group.icon.flatMap { IconResolver.find($0) }
+            return group.links.map { link in
+                resolve(link, group: group.name, groupIcon: groupIcon,
+                        appName: link.app ?? group.app ?? config.defaultApp, iconName: link.icon)
             }
         }
     }
 
-    private static func resolve(_ link: LinkConfig, group: String, appName: String?) -> Entry {
+    /// Group icons that can't be found; links report theirs on their own cards.
+    static func groupIconProblems(in config: Config) -> [String] {
+        config.groups.compactMap { group in
+            guard let icon = group.icon, !icon.isEmpty, IconResolver.find(icon) == nil else { return nil }
+            return "Group \"\(group.name)\": icon not found: \(icon)"
+        }
+    }
+
+    private static func resolve(_ link: LinkConfig, group: String, groupIcon: NSImage?, appName: String?, iconName: String?) -> Entry {
         let target = parseTarget(link.url)
         var problem: String?
         var appURL: URL?
@@ -93,11 +109,13 @@ enum ConfigStore {
         let handler = appURL ?? target.flatMap { $0.isFileURL ? $0 : NSWorkspace.shared.urlForApplication(toOpen: $0) }
         let browser = handler.flatMap { Bundle(url: $0)?.bundleIdentifier }
             .flatMap { id in BrowserKind(bundleID: id).map { (kind: $0, bundleID: id) } }
-        let iconSource = handler
-        let icon = iconSource.map { NSWorkspace.shared.icon(forFile: $0.path) }
+        var icon = handler.map { NSWorkspace.shared.icon(forFile: $0.path) }
             ?? NSImage(systemSymbolName: "link", accessibilityDescription: nil)!
+        if let iconName, !iconName.isEmpty {
+            if let custom = IconResolver.find(iconName) { icon = custom } else { problem = problem ?? "Icon not found: \(iconName)" }
+        }
         return Entry(
-            name: link.name, group: group, alias: link.alias, keywords: link.keywords ?? [],
+            name: link.name, group: group, groupIcon: groupIcon, alias: link.alias, keywords: link.keywords ?? [],
             target: target, appURL: appURL, icon: icon, subtitle: subtitle(for: target, raw: link.url),
             tabPrefix: browser == nil ? nil : TabMatcher.prefix(url: link.url, match: link.match, newTab: link.newTab ?? false),
             browser: browser, problem: problem)
@@ -159,6 +177,28 @@ enum ConfigStore {
     }
 
     """
+}
+
+// MARK: - Custom card icons
+
+enum IconResolver {
+    static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "heic", "gif", "tif", "tiff", "icns", "pdf", "svg", "webp"]
+
+    /// `sf:<name>` for an SF Symbol; an image file, as an absolute path, `~/…`, or relative to the config folder;
+    /// or anything `AppResolver` finds (app name, bundle ID, path to a .app), for that app's icon.
+    static func find(_ raw: String) -> NSImage? {
+        let spec = raw.trimmingCharacters(in: .whitespaces)
+        if spec.hasPrefix("sf:") {
+            return NSImage(systemSymbolName: String(spec.dropFirst(3)), accessibilityDescription: nil)
+        }
+        if imageExtensions.contains((spec as NSString).pathExtension.lowercased()) {
+            let path = spec.hasPrefix("/") || spec.hasPrefix("~")
+                ? (spec as NSString).expandingTildeInPath
+                : ConfigStore.url.deletingLastPathComponent().appendingPathComponent(spec).path
+            return NSImage(contentsOfFile: path)
+        }
+        return AppResolver.find(spec).map { NSWorkspace.shared.icon(forFile: $0.path) }
+    }
 }
 
 // MARK: - Finding apps by name, bundle id or path

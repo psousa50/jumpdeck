@@ -16,6 +16,7 @@ final class Model: ObservableObject {
     struct Section: Identifiable {
         let id: Int
         let title: String?
+        var icon: NSImage? = nil
         let range: Range<Int>
     }
 
@@ -33,9 +34,9 @@ final class Model: ObservableObject {
             var start = 0
             for entry in entries {
                 if let last = layout.sections.last, last.title == entry.group {
-                    layout.sections[layout.sections.count - 1] = Section(id: last.id, title: last.title, range: last.range.lowerBound..<(last.range.upperBound + 1))
+                    layout.sections[layout.sections.count - 1] = Section(id: last.id, title: last.title, icon: last.icon, range: last.range.lowerBound..<(last.range.upperBound + 1))
                 } else {
-                    layout.sections.append(Section(id: layout.sections.count, title: entry.group, range: start..<(start + 1)))
+                    layout.sections.append(Section(id: layout.sections.count, title: entry.group, icon: entry.groupIcon, range: start..<(start + 1)))
                 }
                 layout.items.append(entry)
                 start += 1
@@ -143,10 +144,19 @@ struct LauncherView: View {
                             ForEach(layout.sections) { section in
                                 VStack(alignment: .leading, spacing: 8) {
                                     if let title = section.title, !title.isEmpty {
-                                        Text(title.uppercased())
-                                            .font(.system(size: 11, weight: .semibold))
-                                            .foregroundStyle(.secondary)
-                                            .padding(.leading, 4)
+                                        HStack(spacing: 6) {
+                                            if let icon = section.icon {
+                                                Image(nsImage: icon)
+                                                    .resizable()
+                                                    .interpolation(.high)
+                                                    .aspectRatio(contentMode: .fit)
+                                                    .frame(width: 14, height: 14)
+                                            }
+                                            Text(title.uppercased())
+                                                .font(.system(size: 11, weight: .semibold))
+                                        }
+                                        .foregroundStyle(.secondary)
+                                        .padding(.leading, 4)
                                     }
                                     LazyVGrid(
                                         columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: model.columns),
@@ -200,6 +210,7 @@ struct CardView: View {
             Image(nsImage: entry.icon)
                 .resizable()
                 .interpolation(.high)
+                .aspectRatio(contentMode: .fit) // photos and symbols aren't always square
                 .frame(width: 30, height: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.name)

@@ -56,7 +56,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             loadedModificationDate = modified
             model.entries = ConfigStore.entries(from: config)
             applyConfigColumns(max(1, min(6, config.columns ?? 3)))
-            model.error = nil
+            let iconProblems = ConfigStore.groupIconProblems(in: config)
+            model.error = iconProblems.isEmpty ? nil : iconProblems.joined(separator: "\n")
             disabledApps = Set(config.disabledApps ?? [])
             registerHotKey(config.hotkey ?? ConfigStore.defaultHotkey)
         } catch {

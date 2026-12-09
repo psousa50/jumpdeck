@@ -57,13 +57,19 @@ Top level:
 - **`defaultApp`**: the app for links whose link and group name none. Leave it out to use the system default for each link.
 - **`columns`**: cards per row, 1–6. Default 3. Sets the panel's width on first launch and whenever you change it; after that, resize the panel (by dragging an edge or with a window manager) and the cards reflow to fit. Jumpdeck remembers the panel's size and position.
 - **`disabledApps`**: bundle IDs of apps that should get the shortcut themselves while they are in front, for example `["com.github.cirruslabs.tart"]` so the key reaches a Tart VM running its own Jumpdeck. Find an app's ID with `osascript -e 'id of app "Tart"'`.
-- **`groups`**: a list of groups, each with a `name`, an optional `app` for all its links, and `links`.
+- **`groups`**: a list of groups, each with a `name`, an optional `app` for all its links, an optional `icon` for its heading, and `links`.
 
 Each link:
 
 - **`name`**: the card title, and what the search matches first.
 - **`url`**: any URL (`https://…`, `slack://…`), or a file or folder path (`~/…` or `/…`).
 - **`app`** (optional): an app name (`"Google Chrome"`), a bundle id (`"com.google.Chrome"`) or a path to a `.app`. The link's `app` wins over the group's, which wins over `defaultApp`.
+- **`icon`** (optional): the card's icon, instead of the app's. One of:
+  - an image file (PNG, JPEG, HEIC, ICNS, PDF, SVG…), as `~/…`, `/…`, or a path relative to the config folder, e.g. `"icons/nicholas.png"`;
+  - an app name, bundle id or `.app` path, to borrow that app's icon, e.g. `"Jira"`;
+  - `sf:` and an [SF Symbol](https://developer.apple.com/sf-symbols/) name, e.g. `"sf:person.2.fill"`.
+
+  A group's `icon` (same forms) is shown beside the group's heading.
 - **`alias`** (optional): a short code. Type it and press Return to open the link straight away.
 - **`keywords`** (optional): extra words the search matches.
 - **`match`** (optional): reuse an open tab whose address starts with this instead of the link's `url` (see below).

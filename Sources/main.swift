@@ -37,7 +37,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         ) { [weak self] _ in self?.applyHotKey() }
         model.onOpen = { [weak self] entry in self?.open(entry) }
         reload(force: true)
+    }
+
+    /// Opening the app again (Finder, Spotlight, Dock) while it is running shows the panel.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         show()
+        return false
     }
 
     // MARK: Config

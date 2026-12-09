@@ -10,7 +10,7 @@ A small macOS launcher. Press a global shortcut, type a few letters, press Retur
 ./test.sh             # runs the tests
 ```
 
-Needs the Xcode command-line tools (`swiftc`) and macOS 14 or later. The app runs on both Apple Silicon and Intel Macs. The app lives in the menu bar (link icon) and has no Dock icon. Turn on **Open at Login** from that menu.
+Needs the Xcode command-line tools (`swiftc`) and macOS 14 or later. The app runs on both Apple Silicon and Intel Macs. The app lives in the menu bar (link icon) and has no Dock icon. Turn on **Open at Login** from that menu. Starting the app doesn't show the panel; press the shortcut, or open the app again (Finder, Spotlight) while it is running.
 
 ## Using it
 
